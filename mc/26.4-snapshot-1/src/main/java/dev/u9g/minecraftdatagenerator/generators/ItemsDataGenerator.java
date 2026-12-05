@@ -19,16 +19,16 @@ import java.util.stream.Collectors;
 
 public class ItemsDataGenerator implements IDataGenerator {
 
-    private static List<Item> calculateItemsToRepairWith(final Registry<Item> itemRegistry, final Item sourceItem) {
-        final ItemStack sourceItemStack = new ItemStack(sourceItem);
+    private static List<Item> calculateItemsToRepairWith(Registry<Item> itemRegistry, Item sourceItem) {
+        ItemStack sourceItemStack = new ItemStack(sourceItem);
         return itemRegistry.stream()
                 .filter(otherItem -> sourceItemStack.isValidRepairItem(new ItemStack(otherItem)))
                 .collect(Collectors.toList());
     }
 
-    public static JsonObject generateItem(final Registry<Item> itemRegistry, final Item item) {
-        final JsonObject itemDesc = new JsonObject();
-        final Identifier registryKey = itemRegistry.getKey(item);
+    public static JsonObject generateItem(Registry<Item> itemRegistry, Item item) {
+        JsonObject itemDesc = new JsonObject();
+        Identifier registryKey = itemRegistry.getKey(item);
 
         itemDesc.addProperty("id", itemRegistry.getId(item));
         itemDesc.addProperty("name", registryKey.getPath());
@@ -36,7 +36,7 @@ public class ItemsDataGenerator implements IDataGenerator {
         itemDesc.addProperty("displayName", DGU.translateText(item.getDescriptionId()));
         itemDesc.addProperty("stackSize", item.getDefaultMaxStackSize());
 
-        final JsonArray enchantCategoriesArray = new JsonArray();
+        JsonArray enchantCategoriesArray = new JsonArray();
         DGU.getWorld().registryAccess().lookupOrThrow(Registries.ENCHANTMENT).stream()
                 .map(Enchantment::getSupportedItems)
                 .filter(applicableItems -> applicableItems.contains(itemRegistry.wrapAsHolder(item)))
@@ -49,22 +49,22 @@ public class ItemsDataGenerator implements IDataGenerator {
         }
 
         if (item.components().has(DataComponents.MAX_DAMAGE)) {
-            final List<Item> repairWithItems = calculateItemsToRepairWith(itemRegistry, item);
+            List<Item> repairWithItems = calculateItemsToRepairWith(itemRegistry, item);
 
-            final JsonArray fixedWithArray = new JsonArray();
-            for (final Item repairWithItem : repairWithItems) {
-                final Identifier repairWithName = itemRegistry.getKey(repairWithItem);
+            JsonArray fixedWithArray = new JsonArray();
+            for (Item repairWithItem : repairWithItems) {
+                Identifier repairWithName = itemRegistry.getKey(repairWithItem);
                 fixedWithArray.add(repairWithName.getPath());
             }
             if (fixedWithArray.size() > 0) {
                 itemDesc.add("repairWith", fixedWithArray);
             }
 
-            final int maxDurability = Objects.requireNonNull(item.components().get(DataComponents.MAX_DAMAGE));
+            int maxDurability = Objects.requireNonNull(item.components().get(DataComponents.MAX_DAMAGE));
             itemDesc.addProperty("maxDurability", maxDurability);
         }
 
-        final Holder<?> blockTransformer = item.components().get(DataComponents.BLOCK_TRANSFORMER);
+        Holder<?> blockTransformer = item.components().get(DataComponents.BLOCK_TRANSFORMER);
         if (blockTransformer != null) {
             itemDesc.addProperty("blockTransformer", blockTransformer.getRegisteredName());
         }
@@ -78,8 +78,8 @@ public class ItemsDataGenerator implements IDataGenerator {
 
     @Override
     public JsonArray generateDataJson() {
-        final JsonArray resultArray = new JsonArray();
-        final Registry<Item> itemRegistry = DGU.getWorld().registryAccess().lookupOrThrow(Registries.ITEM);
+        JsonArray resultArray = new JsonArray();
+        Registry<Item> itemRegistry = DGU.getWorld().registryAccess().lookupOrThrow(Registries.ITEM);
         itemRegistry.stream().forEach(item -> resultArray.add(generateItem(itemRegistry, item)));
         return resultArray;
     }

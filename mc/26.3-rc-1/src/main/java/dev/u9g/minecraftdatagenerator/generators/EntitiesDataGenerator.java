@@ -22,10 +22,10 @@ import net.minecraft.world.entity.monster.Monster;
 import net.minecraft.world.entity.projectile.Projectile;
 
 public class EntitiesDataGenerator implements IDataGenerator {
-    public static JsonObject generateEntity(final Registry<EntityType<?>> entityRegistry, final EntityType<?> entityType) {
-        final JsonObject entityDesc = new JsonObject();
-        final Identifier registryKey = entityRegistry.getKey(entityType);
-        final int entityRawId = entityRegistry.getId(entityType);
+    public static JsonObject generateEntity(Registry<EntityType<?>> entityRegistry, EntityType<?> entityType) {
+        JsonObject entityDesc = new JsonObject();
+        Identifier registryKey = entityRegistry.getKey(entityType);
+        int entityRawId = entityRegistry.getId(entityType);
 
         entityDesc.addProperty("id", entityRawId);
         entityDesc.addProperty("internalId", entityRawId);
@@ -36,10 +36,10 @@ public class EntitiesDataGenerator implements IDataGenerator {
         entityDesc.addProperty("height", entityType.getDimensions().height());
 
         String entityTypeString = "UNKNOWN";
-        final MinecraftServer minecraftServer = DGU.getCurrentlyRunningServer();
+        MinecraftServer minecraftServer = DGU.getCurrentlyRunningServer();
 
         if (minecraftServer != null) {
-            final Entity entityObject = entityType.create(minecraftServer.overworld(), EntitySpawnReason.NATURAL);
+            Entity entityObject = entityType.create(minecraftServer.overworld(), EntitySpawnReason.NATURAL);
             entityTypeString = entityObject != null ? getEntityTypeForClass(entityObject.getClass()) : "unknown";
         }
         if (entityType == EntityTypes.PLAYER) {
@@ -52,13 +52,13 @@ public class EntitiesDataGenerator implements IDataGenerator {
         return entityDesc;
     }
 
-    private static String getCategoryFrom(final EntityType<?> entityType) {
+    private static String getCategoryFrom(EntityType<?> entityType) {
         if (entityType == EntityTypes.PLAYER) return "UNKNOWN";
-        final Entity entity = entityType.create(DGU.getWorld(), EntitySpawnReason.NATURAL);
+        Entity entity = entityType.create(DGU.getWorld(), EntitySpawnReason.NATURAL);
         if (entity == null)
             throw new Error("Entity was null after trying to create a: " + DGU.translateText(entityType.getDescriptionId()));
         entity.discard();
-        final String packageName = entity.getClass().getPackageName();
+        String packageName = entity.getClass().getPackageName();
 
         // Use a more flexible approach to handle sub-packages
         if (packageName.equals("net.minecraft.world.entity.decoration") ||
@@ -89,7 +89,7 @@ public class EntitiesDataGenerator implements IDataGenerator {
     //Honestly, both "type" and "category" fields in the schema and examples do not contain any useful information
     //Since category is optional, I will just leave it out, and for type I will assume general entity classification
     //by the Entity class hierarchy (which has some weirdness too by the way)
-    private static String getEntityTypeForClass(final Class<? extends Entity> entityClass) {
+    private static String getEntityTypeForClass(Class<? extends Entity> entityClass) {
         //Top-level classifications
         if (WaterAnimal.class.isAssignableFrom(entityClass)) {
             return "water_creature";
@@ -104,6 +104,8 @@ public class EntitiesDataGenerator implements IDataGenerator {
             return "ambient";
         }
 
+        //Since 26.2 slimes extend AbstractCubeMob, which is an AgeableMob, so they would be
+        //reported as "passive" without this check. Enemy keeps them classified as they were before.
         if (Enemy.class.isAssignableFrom(entityClass)) {
             return "mob";
         }
@@ -134,8 +136,8 @@ public class EntitiesDataGenerator implements IDataGenerator {
 
     @Override
     public JsonArray generateDataJson() {
-        final JsonArray resultArray = new JsonArray();
-        final Registry<EntityType<?>> entityTypeRegistry = DGU.getWorld().registryAccess().lookupOrThrow(Registries.ENTITY_TYPE);
+        JsonArray resultArray = new JsonArray();
+        Registry<EntityType<?>> entityTypeRegistry = DGU.getWorld().registryAccess().lookupOrThrow(Registries.ENTITY_TYPE);
         entityTypeRegistry.forEach(entity -> resultArray.add(generateEntity(entityTypeRegistry, entity)));
         return resultArray;
     }
