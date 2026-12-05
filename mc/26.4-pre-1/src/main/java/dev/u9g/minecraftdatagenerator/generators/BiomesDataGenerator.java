@@ -95,15 +95,12 @@ public class BiomesDataGenerator implements IDataGenerator {
         biomeDesc.addProperty("dimension", dimension);
         biomeDesc.addProperty("displayName", DGU.translateText(localizationKey));
         // In 1.21.11, sky color moved to EnvironmentAttributes
-        // In 26.3, sky color is a Vector3fc, not a packed Integer
-        final EnvironmentAttributeMap.Entry<Vector3fc, ?> skyColorEntry = biome.getAttributes().get(EnvironmentAttributes.SKY_COLOR);
+        // In 26.3, RGB color attributes are stored as Vector3fc instead of packed ints
+        EnvironmentAttributeMap.Entry<Vector3fc, ?> skyColorEntry = biome.getAttributes().get(EnvironmentAttributes.SKY_COLOR);
         int skyColor = 0;
-        if (skyColorEntry != null && skyColorEntry.argument() instanceof Vector3fc vec) {
-            skyColor = ARGB.color(
-                    ARGB.as8BitChannel(vec.x()),
-                    ARGB.as8BitChannel(vec.y()),
-                    ARGB.as8BitChannel(vec.z())
-            ) & 0xFFFFFF;
+        if (skyColorEntry != null && skyColorEntry.argument() instanceof Vector3fc skyColorVec) {
+            // convert to RGB
+            skyColor = ARGB.colorFromVector3f(skyColorVec) & 0xFFFFFF;
         }
         biomeDesc.addProperty("color", skyColor);
         //biomeDesc.addProperty("rainfall", biome.getDownfall());// - removed in 1.19.4
